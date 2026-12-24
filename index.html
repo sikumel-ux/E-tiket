@@ -54,7 +54,7 @@
       height: 62%;
       object-fit: cover;
       object-position: center bottom;
-      opacity: 0.50;
+      opacity: 0.68;
       filter: contrast(1.04) saturate(0.92);
       pointer-events: none;
       z-index: 1;
@@ -72,32 +72,6 @@
       pointer-events: none;
       z-index: 2;
     }
-    /* Kotak ucapan dibuat hampir solid agar tetap terbaca di atas ilustrasi footer. */
-    .thankyou-box {
-      position: relative;
-      z-index: 3;
-      background: rgba(255, 255, 255, 0.20);
-      border: 1px solid rgba(121, 187, 195, 0.65);
-      border-radius: 16px;
-      padding: 12px 14px;
-      box-shadow: 0 3px 12px rgba(42, 86, 116, 0.12);
-      backdrop-filter: blur(8px);
-      -webkit-backdrop-filter: blur(8px);
-    }
-    .thankyou-title {
-      color: #214E69;
-      font-size: 11px;
-      line-height: 1.55;
-      font-weight: 800;
-    }
-    .thankyou-desc {
-      color: #315D73;
-      font-size: 10px;
-      line-height: 1.55;
-      font-weight: 600;
-      margin-top: 3px;
-    }
-
     .ticket-notch {
       position: relative;
       border-top: 1.5px dashed rgba(42, 86, 116, 0.45);
@@ -149,7 +123,7 @@
             alt="Mahika Trans Official Reservation Partner"
             crossorigin="anonymous"
             class="ticket-header-banner"
-            onerror="this.src='./top-banner.png'"
+            onerror="this.src='https://sikumel-ux.github.io/booking/tugu.jpg'"
           />
         </div>
       </div>
@@ -157,7 +131,7 @@
       <div class="ticket-body-art px-5 pt-2 pb-5 space-y-4">
         <img
           id="bg-ornamen-img"
-          src="./foot.png"
+          src="./titik.jpg"
           alt=""
           crossorigin="anonymous"
           class="ticket-body-bg"
@@ -266,9 +240,9 @@
           <div class="pt-1 flex flex-col items-center">
             <div id="qrcode" class="p-2 bg-white/95 rounded-xl border border-[#79BBC3]/60 shadow-sm"></div>
             <p id="t-qr-label" class="text-[10px] font-mono font-bold text-[#2A5674] mt-1 tracking-wider">-</p>
-            <div class="thankyou-box mt-2.5 text-center w-full">
-              <p class="thankyou-title">Terima kasih telah memilih Mahika Trans!</p>
-              <p class="thankyou-desc">Harap tiba 30 menit sebelum keberangkatan.</p>
+            <div class="mt-2.5 text-center bg-white/92 border border-[#79BBC3]/40 rounded-xl px-3.5 py-2.5 w-full shadow-sm">
+              <p class="text-[11px] font-bold text-[#2A5674]">Terima kasih telah memilih Mahika Trans!</p>
+              <p class="text-[10px] text-[#3F7994] mt-0.5">Harap tiba 30 menit sebelum keberangkatan.</p>
             </div>
           </div>
         </div>
@@ -284,10 +258,36 @@
     const DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycbz-bZiipzTvm1Unr_2wJGbTRyvFcts9_0ZCgtqCc_4pQYMxSh_F4gZUCerX0RPplgCB/exec';
     const STORAGE_KEY = 'mahika_trans_data_v2';
     const GAS_KEY = 'mahika_trans_gas_url';
+    const EXPIRED_DIR = './expired/';
     let currentTicket = null;
 
     function go404() {
       window.location.replace('./404.html');
+    }
+
+    function isTicketExpired(r) {
+      const status = String(r.status || r.statusTiket || '').toLowerCase().trim();
+      if (['expired', 'used', 'done', 'selesai', 'berangkat'].includes(status)) return true;
+
+      if (!r.tanggalISO) return false;
+      const jamClean = String(r.jam || '23:59').replace(/\s*WIB/i, '').trim();
+      const [hh = '23', mm = '59'] = jamClean.split(':');
+      const departure = new Date(`${r.tanggalISO}T${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}:00+07:00`);
+      if (Number.isNaN(departure.getTime())) return false;
+
+      // Toleransi 2 jam setelah jam berangkat agar tidak terlalu cepat saat telat boarding
+      return Date.now() > departure.getTime() + (2 * 60 * 60 * 1000);
+    }
+
+    function goExpired(r) {
+      const qs = new URLSearchParams({
+        id: r.id || '',
+        tujuan: r.tujuan || '',
+        tgl: r.tanggalIndo || r.tanggalISO || '',
+        jam: r.jam ? `${String(r.jam).replace(/\s*WIB/i, '').trim()} WIB` : '',
+        nama: r.nama || ''
+      });
+      window.location.replace(`${EXPIRED_DIR}?${qs.toString()}`);
     }
 
     function parseSeatCount(kursiStr) {
@@ -520,7 +520,7 @@
         ctx.fillRect(pad, pad, cardW, bannerH);
       }
 
-      const bgImg = await loadImageSafe('./footer.png');
+      const bgImg = await loadImageSafe('./tj.png');
       if (bgImg) {
         ctx.save();
         ctx.globalAlpha = 0.62;
@@ -680,25 +680,17 @@
 
       const footY = qrY + qrBox + 72;
       roundRectPath(ctx, pad + 40, footY, cardW - 80, 124, 24);
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.985)';
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.94)';
       ctx.fill();
-      ctx.strokeStyle = 'rgba(121, 187, 195, 0.80)';
+      ctx.strokeStyle = '#CBE3E7';
       ctx.lineWidth = 2;
       ctx.stroke();
 
-      /* Bayangan tipis dan warna teks lebih gelap agar terbaca pada hasil PNG. */
-      ctx.shadowColor = 'rgba(42, 86, 116, 0.10)';
-      ctx.shadowBlur = 10;
-      ctx.shadowOffsetY = 2;
-      ctx.textAlign = 'center';
-      ctx.fillStyle = '#214E69';
-      ctx.font = '800 26px Poppins, sans-serif';
+      ctx.fillStyle = '#2A5674';
+      ctx.font = '700 26px Poppins, sans-serif';
       ctx.fillText('Terima kasih telah memilih Mahika Trans!', W / 2, footY + 46);
-      ctx.shadowColor = 'transparent';
-      ctx.shadowBlur = 0;
-      ctx.shadowOffsetY = 0;
-      ctx.fillStyle = '#315D73';
-      ctx.font = '600 22px Poppins, sans-serif';
+      ctx.fillStyle = '#3F7994';
+      ctx.font = '500 22px Poppins, sans-serif';
       ctx.fillText('Harap tiba 30 menit sebelum keberangkatan.', W / 2, footY + 88);
 
       ctx.restore();
@@ -725,6 +717,10 @@
       const ticket = await findTicketInGAS(id) || findTicketInLocal(id);
 
       if (ticket && ticket.id) {
+        if (isTicketExpired(ticket)) {
+          goExpired(ticket);
+          return;
+        }
         currentTicket = ticket;
         renderTicket(ticket);
       } else {
