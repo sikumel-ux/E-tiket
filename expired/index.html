@@ -18,9 +18,31 @@
       min-height: 100vh;
     }
     .glass-card {
-      background: rgba(255, 255, 255, 0.92);
+      background: rgba(243, 249, 250, 0.96);
       backdrop-filter: blur(6px);
-      border: 1px solid rgba(121, 187, 195, 0.45);
+      border: 1px solid rgba(121, 187, 195, 0.5);
+    }
+    .admin-stage {
+      position: relative;
+      background: radial-gradient(circle at 50% 45%, #ffffff 0%, #eef7f7 68%, #e1eff1 100%);
+      border-bottom: 1px solid rgba(121, 187, 195, 0.35);
+    }
+    .admin-frame {
+      width: 176px;
+      height: 176px;
+      border-radius: 9999px;
+      padding: 4px;
+      background: linear-gradient(135deg, #79BBC3 0%, #F7DF8B 55%, #2A5674 100%);
+      box-shadow: 0 12px 26px -10px rgba(42, 86, 116, 0.32);
+    }
+    .admin-avatar {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center 18%;
+      border-radius: 9999px;
+      background: #F3F9FA;
+      mix-blend-mode: multiply;
     }
   </style>
 </head>
@@ -28,23 +50,35 @@
   <main class="w-full max-w-md space-y-4">
     <section class="glass-card rounded-[28px] overflow-hidden shadow-xl">
       <!-- Top Bar -->
-      <div class="bg-[#2A5674] px-6 py-5 text-white relative overflow-hidden">
-        <div class="flex items-center justify-between gap-2">
-          <span class="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider bg-white/15 text-[#F7DF8B] px-3 py-1 rounded-full">
-            <i class="fa-solid fa-circle-check"></i> Perjalanan Selesai
-          </span>
-          <span id="ex-id" class="text-xs font-mono font-bold text-[#D1EEEA]">-</span>
+      <div class="bg-[#2A5674] px-6 py-4 text-white flex items-center justify-between gap-2">
+        <span class="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider bg-white/15 text-[#F7DF8B] px-3 py-1 rounded-full">
+          <i class="fa-solid fa-circle-check"></i> Perjalanan Selesai
+        </span>
+        <span id="ex-id" class="text-xs font-mono font-bold text-[#D1EEEA]">-</span>
+      </div>
+
+      <!-- Admin Illustration Stage -->
+      <div class="admin-stage px-6 pt-6 pb-5 flex flex-col items-center text-center">
+        <div class="admin-frame">
+          <img
+            src="./admin.jpg"
+            alt="Admin Mahika Trans"
+            class="admin-avatar"
+            onerror="this.parentElement.style.display='none'"
+          />
         </div>
-        <h1 class="text-xl font-extrabold mt-3 tracking-tight">Terima Kasih Sudah Berangkat Bersama Kami</h1>
-        <p class="text-xs text-[#D1EEEA] mt-1 leading-relaxed">
+        <h1 class="text-lg font-extrabold text-[#2A5674] mt-4 tracking-tight">
+          Matur Nuwun, Sudah Berangkat Bersama Kami
+        </h1>
+        <p class="text-xs text-[#3F7994] mt-1 leading-relaxed max-w-xs">
           E-tiket ini sudah melewati jadwal keberangkatan dan tidak lagi aktif untuk boarding.
         </p>
       </div>
 
       <!-- Body -->
       <div class="p-6 space-y-4">
-        <!-- Ringkasan Tiket (jika dikirim via URL param) -->
-        <div id="summary-box" class="hidden rounded-2xl bg-[#F3F9FA] border border-[#CBE3E7] p-4 space-y-2">
+        <!-- Ringkasan Tiket -->
+        <div id="summary-box" class="hidden rounded-2xl bg-white/90 border border-[#CBE3E7] p-4 space-y-2">
           <div class="flex items-center justify-between text-xs">
             <span class="text-[#599BAE] font-semibold">Rute</span>
             <span id="ex-rute" class="font-extrabold text-[#2A5674]">JOG → -</span>
@@ -59,8 +93,8 @@
           </div>
         </div>
 
-        <!-- Micro-perk / Repeat order note -->
-        <div class="rounded-2xl border border-dashed border-[#599BAE]/60 bg-[#eef7f7]/70 p-4 text-center space-y-1">
+        <!-- Repeat order note -->
+        <div class="rounded-2xl border border-dashed border-[#599BAE]/60 bg-[#eef7f7]/80 p-4 text-center space-y-1">
           <p class="text-xs font-bold text-[#2A5674]">
             <i class="fa-solid fa-sparkles text-[#E8B32C] mr-1"></i>
             Ada rencana perjalanan berikutnya?
