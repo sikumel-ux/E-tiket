@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>E-Tiket • Mahika Trans</title>
+  <meta name="robots" content="noindex, nofollow" />
   <meta name="theme-color" content="#2A5674" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -86,7 +87,7 @@
   <div class="w-full max-w-md space-y-4">
     <div id="loading-state" class="bg-white rounded-3xl p-6 text-center shadow border border-[#79BBC3]/40">
       <p class="font-bold text-sm text-[#2A5674]">Memuat E-Tiket...</p>
-      <p class="text-xs text-[#3F7994] mt-1">Mengambil data reservasi Mahika Trans.</p>
+      <p class="text-xs text-[#3F7994] mt-1">Memverifikasi kode booking Mahika Trans.</p>
     </div>
 
     <div id="ticket-canvas" class="hidden bg-white rounded-[28px] overflow-hidden shadow-xl border border-[#79BBC3]/50">
@@ -94,7 +95,7 @@
       <div class="bg-white overflow-hidden">
         <img
           src="tugu.jpg"
-          alt="Mahika Trans Official Reservation Partner"
+          alt="Mahika Trans"
           crossorigin="anonymous"
           class="ticket-header-banner"
         />
@@ -219,11 +220,6 @@
       </div>
     </div>
 
-    <div id="empty-state" class="hidden bg-white rounded-3xl p-6 text-center shadow border border-[#79BBC3]/40">
-      <p class="font-bold text-sm text-[#2A5674]">E-Tiket tidak ditemukan</p>
-      <p class="text-xs text-[#3F7994] mt-1">Periksa kembali kode booking (?id=...) atau koneksi Google Apps Script.</p>
-    </div>
-
     <button id="btn-download" onclick="downloadTiketPNG()" class="hidden w-full bg-[#2A5674] text-[#F7DF8B] font-bold py-3.5 rounded-2xl text-sm flex items-center justify-center gap-2 shadow-md">
       <i class="fa-solid fa-download"></i> Simpan E-Tiket
     </button>
@@ -234,6 +230,10 @@
     const STORAGE_KEY = 'mahika_trans_data_v2';
     const GAS_KEY = 'mahika_trans_gas_url';
     let currentTicket = null;
+
+    function go404() {
+      window.location.replace('./404.html');
+    }
 
     function parseSeatCount(kursiStr) {
       const raw = String(kursiStr || '').trim().toUpperCase();
@@ -284,7 +284,7 @@
     function findTicketInLocal(id) {
       try {
         const list = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
-        return list.find(r => String(r.id).trim() === String(id).trim()) || null;
+        return list.find(r => String(r.id).trim().toUpperCase() === String(id).trim().toUpperCase()) || null;
       } catch (e) {
         return null;
       }
@@ -337,7 +337,6 @@
       });
 
       document.getElementById('loading-state').classList.add('hidden');
-      document.getElementById('empty-state').classList.add('hidden');
       document.getElementById('ticket-canvas').classList.remove('hidden');
       document.getElementById('btn-download').classList.remove('hidden');
     }
@@ -636,17 +635,18 @@
       const params = new URLSearchParams(window.location.search);
       const id = (params.get('id') || '').trim();
 
-      let ticket = null;
-      if (id) {
-        ticket = await findTicketInGAS(id) || findTicketInLocal(id);
+      if (!id || !/^[A-Za-z0-9_-]{3,30}$/.test(id)) {
+        go404();
+        return;
       }
+
+      const ticket = await findTicketInGAS(id) || findTicketInLocal(id);
 
       if (ticket && ticket.id) {
         currentTicket = ticket;
         renderTicket(ticket);
       } else {
-        document.getElementById('loading-state').classList.add('hidden');
-        document.getElementById('empty-state').classList.remove('hidden');
+        go404();
       }
     })();
   </script>
