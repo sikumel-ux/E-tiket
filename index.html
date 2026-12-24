@@ -32,24 +32,31 @@
     }
     .ticket-body-bg {
       position: absolute;
-      inset: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      top: auto;
       width: 100%;
-      height: 100%;
+      height: 58%;
       object-fit: cover;
       object-position: center bottom;
-      opacity: 0.22;
+      opacity: 0.45;
+      filter: contrast(1.06) saturate(1.08);
       pointer-events: none;
+      z-index: 1;
     }
     .ticket-body-overlay {
       position: absolute;
       inset: 0;
       background: linear-gradient(
         180deg,
-        rgba(255, 255, 255, 0.92) 0%,
-        rgba(238, 247, 247, 0.72) 55%,
-        rgba(255, 255, 255, 0.88) 100%
+        rgba(255, 255, 255, 0.94) 0%,
+        rgba(238, 247, 247, 0.78) 44%,
+        rgba(238, 247, 247, 0.26) 76%,
+        rgba(255, 255, 255, 0.14) 100%
       );
       pointer-events: none;
+      z-index: 2;
     }
     .ticket-notch {
       position: relative;
@@ -94,8 +101,9 @@
       <!-- HEADER BANNER GAMBAR -->
       <div class="bg-white overflow-hidden">
         <img
-          src="tugu.jpg"
-          alt=""
+          id="banner-img"
+          src="./tugu.jpg"
+          alt="Mahika Trans Official Reservation Partner"
           crossorigin="anonymous"
           class="ticket-header-banner"
         />
@@ -103,14 +111,15 @@
 
       <div class="ticket-body-art px-5 pt-2 pb-5 space-y-4">
         <img
-          src="tj.png"
-          alt=""
+          id="bg-ornamen-img"
+          src="./tj.png"
+          alt="Ornamen Jogja"
           crossorigin="anonymous"
           class="ticket-body-bg"
         />
         <div class="ticket-body-overlay"></div>
 
-        <div class="relative z-10 space-y-4">
+        <div class="relative z-20 space-y-4">
           <div class="flex items-center justify-between">
             <h3 class="font-extrabold text-sm text-[#2A5674] tracking-wide flex items-center gap-1.5">
               <i class="fa-solid fa-ticket text-[#E8B32C] text-xs"></i>
@@ -440,9 +449,7 @@
       ctx.fill();
       ctx.clip();
 
-      const headerImgEl = document.querySelector('.ticket-header-banner');
-      const headerSrc = headerImgEl ? headerImgEl.currentSrc || headerImgEl.src : '';
-      const bannerImg = headerSrc ? await loadImageSafe(headerSrc) : null;
+      const bannerImg = await loadImageSafe('./tugu.jpg');
       const bannerH = 320;
 
       if (bannerImg) {
@@ -455,11 +462,12 @@
         ctx.fillRect(pad, pad, cardW, bannerH);
       }
 
-      const bgImg = await loadImageSafe('https://sikumel-ux.github.io/booking/tj.png');
+      const bgImg = await loadImageSafe('./tj.png');
       if (bgImg) {
         ctx.save();
-        ctx.globalAlpha = 0.16;
-        const scaleBg = Math.max(cardW / bgImg.width, (cardH - bannerH) / bgImg.height);
+        ctx.globalAlpha = 0.34;
+        const bgH = (cardH - bannerH) * 0.58;
+        const scaleBg = Math.max(cardW / bgImg.width, bgH / bgImg.height);
         const bw = bgImg.width * scaleBg;
         const bh = bgImg.height * scaleBg;
         ctx.drawImage(bgImg, pad + (cardW - bw) / 2, pad + cardH - bh, bw, bh);
@@ -627,7 +635,7 @@
         link.href = canvas.toDataURL('image/png');
         link.click();
       } catch (e) {
-        alert('Gagal ekspor PNG karena blokir CORS gambar. Coba screenshot langsung ya, bro.');
+        alert('Gagal ekspor PNG. Coba screenshot langsung ya, bro.');
       }
     }
 
