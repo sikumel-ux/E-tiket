@@ -137,8 +137,8 @@
           </p>
         </div>
 
-        <!-- Actions -->
-        <div class="space-y-2.5 pt-1">
+        <!-- CTA WhatsApp -->
+        <div class="pt-1">
           <a
             id="btn-wa"
             href="https://wa.me/6281211407667"
@@ -149,24 +149,6 @@
             <i class="fa-brands fa-whatsapp text-base"></i>
             <span>Pesan Tiket Baru via WhatsApp</span>
           </a>
-
-          <div class="grid grid-cols-2 gap-2.5">
-            <button
-              type="button"
-              onclick="copyWA()"
-              class="bg-white hover:bg-[#F3F9FA] text-[#2A5674] border border-[#CBE3E7] font-semibold py-2.5 px-3 rounded-xl text-xs flex items-center justify-center gap-1.5 transition"
-            >
-              <i class="fa-regular fa-copy"></i>
-              <span id="copy-label">0812 1140 7667</span>
-            </button>
-            <a
-              href="./"
-              class="bg-white hover:bg-[#F3F9FA] text-[#3F7994] border border-[#CBE3E7] font-semibold py-2.5 px-3 rounded-xl text-xs flex items-center justify-center gap-1.5 transition"
-            >
-              <i class="fa-solid fa-house"></i>
-              <span>Beranda</span>
-            </a>
-          </div>
         </div>
 
         <p class="text-[10px] text-center text-[#599BAE] pt-1">
@@ -199,14 +181,6 @@
       : 'Halo Mahika Trans, saya mau pesan tiket perjalanan. Mohon info jadwal & kursinya.';
 
     document.getElementById('btn-wa').href = `https://wa.me/${WA_NUMBER}?text=${encodeURIComponent(pesan)}`;
-
-    function copyWA() {
-      navigator.clipboard?.writeText('081211407667').catch(() => {});
-      const label = document.getElementById('copy-label');
-      const prev = label.textContent;
-      label.textContent = 'Tersalin!';
-      setTimeout(() => { label.textContent = prev; }, 1800);
-    }
   </script>
 </body>
 </html>
