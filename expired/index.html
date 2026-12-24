@@ -27,22 +27,51 @@
       background: radial-gradient(circle at 50% 45%, #ffffff 0%, #eef7f7 68%, #e1eff1 100%);
       border-bottom: 1px solid rgba(121, 187, 195, 0.35);
     }
-    .admin-frame {
-      width: 176px;
-      height: 176px;
-      border-radius: 9999px;
-      padding: 4px;
-      background: linear-gradient(135deg, #79BBC3 0%, #F7DF8B 55%, #2A5674 100%);
-      box-shadow: 0 12px 26px -10px rgba(42, 86, 116, 0.32);
+    .polaroid-frame {
+      position: relative;
+      width: 224px;
+      padding: 10px 10px 28px 10px;
+      border-radius: 16px;
+      background: #ffffff;
+      border: 1px solid rgba(121, 187, 195, 0.45);
+      box-shadow: 0 14px 28px -12px rgba(42, 86, 116, 0.28);
+      transform: rotate(-1.2deg);
+    }
+    .polaroid-frame::before {
+      content: "";
+      position: absolute;
+      top: -10px;
+      left: 50%;
+      transform: translateX(-50%) rotate(2.5deg);
+      width: 82px;
+      height: 22px;
+      background: rgba(247, 223, 139, 0.94);
+      border-radius: 3px;
+      box-shadow: 0 2px 6px rgba(42, 86, 116, 0.14);
+      z-index: 2;
+    }
+    .polaroid-photo-wrap {
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      overflow: hidden;
+      border-radius: 10px;
+      background: #F3F9FA;
     }
     .admin-avatar {
       width: 100%;
       height: 100%;
       object-fit: cover;
-      object-position: center 18%;
-      border-radius: 9999px;
-      background: #F3F9FA;
-      mix-blend-mode: multiply;
+      object-position: center 14%;
+      display: block;
+    }
+    .polaroid-caption {
+      margin-top: 8px;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #3F7994;
+      text-align: center;
     }
   </style>
 </head>
@@ -58,16 +87,20 @@
       </div>
 
       <!-- Admin Illustration Stage -->
-      <div class="admin-stage px-6 pt-6 pb-5 flex flex-col items-center text-center">
-        <div class="admin-frame">
-          <img
-            src="./admine.jpg"
-            alt="Admin Mahika Trans"
-            class="admin-avatar"
-            onerror="this.parentElement.style.display='none'"
-          />
+      <div class="admin-stage px-6 pt-7 pb-5 flex flex-col items-center text-center">
+        <div class="polaroid-frame">
+          <div class="polaroid-photo-wrap">
+            <img
+              src="./admin.jpg"
+              alt="Admin Mahika Trans"
+              class="admin-avatar"
+              onerror="this.closest('.polaroid-frame').style.display='none'"
+            />
+          </div>
+          <p class="polaroid-caption">Mahika Trans • Jogja</p>
         </div>
-        <h1 class="text-lg font-extrabold text-[#2A5674] mt-4 tracking-tight">
+
+        <h1 class="text-lg font-extrabold text-[#2A5674] mt-5 tracking-tight">
           Matur Nuwun, Sudah Berangkat Bersama Kami
         </h1>
         <p class="text-xs text-[#3F7994] mt-1 leading-relaxed max-w-xs">
