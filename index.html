@@ -27,7 +27,7 @@
     }
     .ticket-body-art {
       position: relative;
-      background-color: #ffffff;
+      background-color: #f3f9fa;
       overflow: hidden;
     }
     .ticket-body-bg {
@@ -37,11 +37,11 @@
       bottom: 0;
       top: auto;
       width: 100%;
-      height: 58%;
+      height: 62%;
       object-fit: cover;
       object-position: center bottom;
-      opacity: 0.45;
-      filter: contrast(1.06) saturate(1.08);
+      opacity: 0.68;
+      filter: contrast(1.04) saturate(0.92);
       pointer-events: none;
       z-index: 1;
     }
@@ -50,10 +50,10 @@
       inset: 0;
       background: linear-gradient(
         180deg,
-        rgba(255, 255, 255, 0.94) 0%,
-        rgba(238, 247, 247, 0.78) 44%,
-        rgba(238, 247, 247, 0.26) 76%,
-        rgba(255, 255, 255, 0.14) 100%
+        rgba(243, 249, 250, 0.96) 0%,
+        rgba(238, 247, 247, 0.84) 36%,
+        rgba(238, 247, 247, 0.42) 72%,
+        rgba(255, 255, 255, 0.16) 100%
       );
       pointer-events: none;
       z-index: 2;
@@ -77,14 +77,16 @@
     .ticket-notch::before { left: -32px; }
     .ticket-notch::after { right: -32px; }
     .data-tile {
-      background: rgba(255, 255, 255, 0.86);
-      border: 1px solid rgba(121, 187, 195, 0.38);
+      background: rgba(255, 255, 255, 0.88);
+      backdrop-filter: blur(2px);
+      border: 1px solid rgba(121, 187, 195, 0.42);
       border-left: 2.5px solid #3F7994;
       box-shadow: 0 2px 6px -2px rgba(42, 86, 116, 0.06);
     }
     .route-tile {
-      background: rgba(255, 255, 255, 0.9);
-      border: 1px solid rgba(121, 187, 195, 0.38);
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(2px);
+      border: 1px solid rgba(121, 187, 195, 0.42);
       box-shadow: 0 3px 10px -4px rgba(42, 86, 116, 0.08);
     }
   </style>
@@ -106,26 +108,28 @@
           alt="Mahika Trans Official Reservation Partner"
           crossorigin="anonymous"
           class="ticket-header-banner"
+          onerror="this.src='https://sikumel-ux.github.io/booking/tugu.jpg'"
         />
       </div>
 
       <div class="ticket-body-art px-5 pt-2 pb-5 space-y-4">
         <img
           id="bg-ornamen-img"
-          src="./tj.png"
-          alt="Ornamen Jogja"
+          src="./titik.png"
+          alt=""
           crossorigin="anonymous"
           class="ticket-body-bg"
+          onerror="this.style.display='none'"
         />
         <div class="ticket-body-overlay"></div>
 
-        <div class="relative z-20 space-y-4">
+        <div class="relative z-10 space-y-4">
           <div class="flex items-center justify-between">
             <h3 class="font-extrabold text-sm text-[#2A5674] tracking-wide flex items-center gap-1.5">
               <i class="fa-solid fa-ticket text-[#E8B32C] text-xs"></i>
               <span>Detail Tiket</span>
             </h3>
-            <span class="text-xs font-mono font-bold text-[#3F7994] bg-white/90 px-2.5 py-0.5 rounded-full border border-[#D1EEEA]" id="t-id">-</span>
+            <span class="text-xs font-mono font-bold text-[#3F7994] bg-white/95 px-2.5 py-0.5 rounded-full border border-[#D1EEEA]" id="t-id">-</span>
           </div>
 
           <!-- RUTE: Tanggal -> •-----(bus) -> Jam -->
@@ -220,7 +224,7 @@
           <div class="pt-1 flex flex-col items-center">
             <div id="qrcode" class="p-2 bg-white/95 rounded-xl border border-[#79BBC3]/60 shadow-sm"></div>
             <p id="t-qr-label" class="text-[10px] font-mono font-bold text-[#2A5674] mt-1 tracking-wider">-</p>
-            <div class="mt-2.5 text-center bg-white/90 border border-[#79BBC3]/40 rounded-xl px-3.5 py-2.5 w-full">
+            <div class="mt-2.5 text-center bg-white/92 border border-[#79BBC3]/40 rounded-xl px-3.5 py-2.5 w-full shadow-sm">
               <p class="text-[11px] font-bold text-[#2A5674]">Terima kasih telah memilih Mahika Trans!</p>
               <p class="text-[10px] text-[#3F7994] mt-0.5">Harap tiba 30 menit sebelum keberangkatan.</p>
             </div>
@@ -373,7 +377,7 @@
     function drawTile(ctx, x, y, w, h, label, value, valueColor = '#2A5674') {
       ctx.save();
       roundRectPath(ctx, x, y, w, h, 24);
-      ctx.fillStyle = '#FFFFFF';
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.92)';
       ctx.fill();
       ctx.lineWidth = 2;
       ctx.strokeStyle = '#CBE3E7';
@@ -463,12 +467,20 @@
       const bgImg = await loadImageSafe('./tj.png');
       if (bgImg) {
         ctx.save();
-        ctx.globalAlpha = 0.34;
-        const bgH = (cardH - bannerH) * 0.58;
+        ctx.globalAlpha = 0.62;
+        const bgH = (cardH - bannerH) * 0.62;
         const scaleBg = Math.max(cardW / bgImg.width, bgH / bgImg.height);
         const bw = bgImg.width * scaleBg;
         const bh = bgImg.height * scaleBg;
         ctx.drawImage(bgImg, pad + (cardW - bw) / 2, pad + cardH - bh, bw, bh);
+
+        const grad = ctx.createLinearGradient(0, pad + bannerH, 0, pad + cardH);
+        grad.addColorStop(0, 'rgba(243, 249, 250, 0.96)');
+        grad.addColorStop(0.38, 'rgba(238, 247, 247, 0.78)');
+        grad.addColorStop(0.75, 'rgba(238, 247, 247, 0.36)');
+        grad.addColorStop(1, 'rgba(255, 255, 255, 0.14)');
+        ctx.fillStyle = grad;
+        ctx.fillRect(pad, pad + bannerH, cardW, cardH - bannerH);
         ctx.restore();
       }
 
@@ -493,7 +505,7 @@
       y += 42;
       const routeH = 190;
       roundRectPath(ctx, pad + 40, y, cardW - 80, routeH, 30);
-      ctx.fillStyle = '#FFFFFF';
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.94)';
       ctx.fill();
       ctx.strokeStyle = '#CBE3E7';
       ctx.lineWidth = 2;
@@ -612,7 +624,7 @@
 
       const footY = qrY + qrBox + 72;
       roundRectPath(ctx, pad + 40, footY, cardW - 80, 124, 24);
-      ctx.fillStyle = '#FFFFFF';
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.94)';
       ctx.fill();
       ctx.strokeStyle = '#CBE3E7';
       ctx.lineWidth = 2;
