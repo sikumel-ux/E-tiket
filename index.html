@@ -317,8 +317,7 @@
 
     function renderTicket(r) {
       const tglText = r.tanggalIndo || formatTanggalIndo(r.tanggalISO);
-      const jmlKursi = Number(r.jumlahKursi) > 0 ? Number(r.jumlahKursi) : parseSeatCount(r.kursi);
-      const kursiText = r.kursi ? (jmlKursi > 1 ? `${r.kursi} (${jmlKursi} kursi)` : r.kursi) : '-';
+      const kursiText = String(r.kursi || '').trim() || '-';
 
       document.getElementById('t-id').textContent = r.id || '-';
       const kodeTujuan = (r.tujuan || 'DST').replace(/[^A-Za-z]/g, '').slice(0, 3).toUpperCase() || 'DST';
@@ -426,8 +425,7 @@
       const r = currentTicket;
       const tglText = r.tanggalIndo || formatTanggalIndo(r.tanggalISO);
       const kodeTujuan = (r.tujuan || 'DST').replace(/[^A-Za-z]/g, '').slice(0, 3).toUpperCase() || 'DST';
-      const jmlKursi = Number(r.jumlahKursi) > 0 ? Number(r.jumlahKursi) : parseSeatCount(r.kursi);
-      const kursiText = r.kursi ? (jmlKursi > 1 ? `${r.kursi} (${jmlKursi} kursi)` : r.kursi) : '-';
+      const kursiText = String(r.kursi || '').trim() || '-';
 
       const W = 900;
       const H = 1660;
