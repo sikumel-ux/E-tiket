@@ -448,17 +448,17 @@
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
 
-      const font1 = '700 23px Poppins, sans-serif';
-      const font2 = '500 20px Poppins, sans-serif';
+      const font1 = '700 22px Poppins, sans-serif';
+      const font2 = '500 19px Poppins, sans-serif';
 
       ctx.font = font1;
       const w1 = ctx.measureText(line1).width;
       ctx.font = font2;
       const w2 = ctx.measureText(line2).width;
 
-      const padX = 46;
-      const lineGap = 8;
-      const h = 84;
+      const padX = 44;
+      const lineGap = 6;
+      const h = 78;
       const w = Math.max(w1, w2) + padX * 2;
       const x = cx - w / 2;
       const y = cy - h / 2;
@@ -472,9 +472,9 @@
 
       ctx.fillStyle = textColor;
       ctx.font = font1;
-      ctx.fillText(line1, cx, cy - (11 + lineGap / 2));
+      ctx.fillText(line1, cx, cy - (10 + lineGap / 2));
       ctx.font = font2;
-      ctx.fillText(line2, cx, cy + (11 + lineGap / 2));
+      ctx.fillText(line2, cx, cy + (10 + lineGap / 2));
       ctx.restore();
     }
 
@@ -555,10 +555,7 @@
       ctx.fill();
       ctx.clip();
 
-      const bannerImg = await loadCanvasImage('banner-img', [
-        './tugu.jpg',
-        'https://sikumel-ux.github.io/booking/tugu.jpg'
-      ]);
+      const bannerImg = await loadCanvasImage('banner-img', ['./header-web.png']);
       const bannerH = 336;
 
       ctx.save();
@@ -585,10 +582,7 @@
       }
       ctx.restore();
 
-      const bgImg = await loadCanvasImage('bg-ornamen-img', [
-        './tj.png',
-        'https://sikumel-ux.github.io/booking/tj.png'
-      ]);
+      const bgImg = await loadCanvasImage('bg-ornamen-img', ['./malio.jpg']);
       if (bgImg) {
         ctx.save();
         ctx.globalAlpha = 0.55;
@@ -713,7 +707,7 @@
       ctx.fillText(formatRupiah(getTotalHarga(r)), W - pad - 74, y + priceH / 2 + 1);
       ctx.textAlign = 'left';
 
-      y += priceH + 42;
+      y += priceH + 30;
       ctx.save();
       ctx.setLineDash([10, 10]);
       ctx.strokeStyle = 'rgba(42, 86, 116, 0.45)';
@@ -727,12 +721,13 @@
       const qrCanvas = document.querySelector('#qrcode canvas');
       const qrImg = document.querySelector('#qrcode img');
       const qrSource = qrCanvas || qrImg;
-      const qrSize = 230;
-      const qrBox = qrSize + 28;
+      const qrSize = 152;
+      const qrPad = 12;
+      const qrBox = qrSize + qrPad * 2;
       const qrX = (W - qrBox) / 2;
-      const qrY = y + 36;
+      const qrY = y + 22;
 
-      roundRectPath(ctx, qrX, qrY, qrBox, qrBox, 24);
+      roundRectPath(ctx, qrX, qrY, qrBox, qrBox, 22);
       ctx.fillStyle = '#FFFFFF';
       ctx.fill();
       ctx.strokeStyle = '#CBE3E7';
@@ -740,15 +735,15 @@
       ctx.stroke();
 
       if (qrSource) {
-        ctx.drawImage(qrSource, qrX + 14, qrY + 14, qrSize, qrSize);
+        ctx.drawImage(qrSource, qrX + qrPad, qrY + qrPad, qrSize, qrSize);
       }
 
       ctx.textAlign = 'center';
       ctx.fillStyle = '#2A5674';
-      ctx.font = '700 24px monospace';
-      ctx.fillText(r.id || '-', W / 2, qrY + qrBox + 34);
+      ctx.font = '700 22px monospace';
+      ctx.fillText(r.id || '-', W / 2, qrY + qrBox + 24);
 
-      const footY = Math.min(qrY + qrBox + 102, pad + cardH - 76);
+      const footY = Math.min(qrY + qrBox + 96, pad + cardH - 62);
       drawCombinedFooterPill(
         ctx,
         W / 2,
