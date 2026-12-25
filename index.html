@@ -108,10 +108,6 @@
       backdrop-filter: blur(2px);
       box-shadow: 0 2px 6px -3px rgba(42, 86, 116, 0.14);
     }
-    .footer-note-yellow {
-      color: #2A5674;
-      text-shadow: 0 1px 1px rgba(42, 86, 116, 0.28);
-    }
   </style>
 </head>
 <body class="flex flex-col items-center justify-center p-4">
@@ -246,14 +242,12 @@
           <div class="pt-1 flex flex-col items-center">
             <div id="qrcode" class="p-2 bg-white/95 rounded-xl border border-[#79BBC3]/60 shadow-sm"></div>
             <p id="t-qr-label" class="text-[10px] font-mono font-bold text-[#2A5674] mt-1 tracking-wider">-</p>
-            <div class="mt-2.5 flex flex-col items-center gap-1.5 w-full px-1">
-              <div class="footer-note-pill rounded-full px-3.5 py-1 max-w-full">
-                <p class="text-[11px] font-bold footer-note-yellow leading-snug text-center">
+            <div class="mt-2.5 w-full px-1 flex justify-center">
+              <div class="footer-note-pill rounded-[22px] px-4 py-2 max-w-full text-center flex flex-col gap-0.5">
+                <p class="text-[11px] font-bold text-[#2A5674] leading-tight">
                   Terima kasih telah memilih Mahika Trans!
                 </p>
-              </div>
-              <div class="footer-note-pill rounded-full px-3.5 py-1 max-w-full">
-                <p class="text-[10px] font-medium footer-note-yellow leading-snug text-center">
+                <p class="text-[10px] font-medium text-[#2A5674] leading-tight">
                   Harap tiba 30 menit sebelum keberangkatan.
                 </p>
               </div>
@@ -449,15 +443,23 @@
       ctx.closePath();
     }
 
-    function drawThinPill(ctx, cx, cy, text, font, textColor) {
+    function drawCombinedFooterPill(ctx, cx, cy, line1, line2, textColor) {
       ctx.save();
-      ctx.font = font;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
 
-      const padX = 34;
-      const h = 44;
-      const w = ctx.measureText(text).width + padX * 2;
+      const font1 = '700 23px Poppins, sans-serif';
+      const font2 = '500 20px Poppins, sans-serif';
+
+      ctx.font = font1;
+      const w1 = ctx.measureText(line1).width;
+      ctx.font = font2;
+      const w2 = ctx.measureText(line2).width;
+
+      const padX = 46;
+      const lineGap = 8;
+      const h = 84;
+      const w = Math.max(w1, w2) + padX * 2;
       const x = cx - w / 2;
       const y = cy - h / 2;
 
@@ -468,11 +470,11 @@
       ctx.strokeStyle = 'rgba(121, 187, 195, 0.58)';
       ctx.stroke();
 
-      ctx.shadowColor = 'rgba(42, 86, 116, 0.26)';
-      ctx.shadowBlur = 3;
-      ctx.shadowOffsetY = 1;
       ctx.fillStyle = textColor;
-      ctx.fillText(text, cx, cy + 1);
+      ctx.font = font1;
+      ctx.fillText(line1, cx, cy - (11 + lineGap / 2));
+      ctx.font = font2;
+      ctx.fillText(line2, cx, cy + (11 + lineGap / 2));
       ctx.restore();
     }
 
@@ -746,22 +748,14 @@
       ctx.font = '700 24px monospace';
       ctx.fillText(r.id || '-', W / 2, qrY + qrBox + 34);
 
-      const footY = Math.min(qrY + qrBox + 92, pad + cardH - 86);
-      drawThinPill(
+      const footY = Math.min(qrY + qrBox + 102, pad + cardH - 76);
+      drawCombinedFooterPill(
         ctx,
         W / 2,
         footY,
         'Terima kasih telah memilih Mahika Trans!',
-        '700 24px Poppins, sans-serif',
-        '#E8B32C'
-      );
-      drawThinPill(
-        ctx,
-        W / 2,
-        footY + 54,
         'Harap tiba 30 menit sebelum keberangkatan.',
-        '500 20px Poppins, sans-serif',
-        '#E8B32C'
+        '#2A5674'
       );
 
       ctx.restore();
