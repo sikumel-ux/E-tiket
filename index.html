@@ -103,6 +103,10 @@
       border: 1px solid rgba(121, 187, 195, 0.42);
       box-shadow: 0 3px 10px -4px rgba(42, 86, 116, 0.08);
     }
+    .footer-note-yellow {
+      color: #E8B32C;
+      text-shadow: 0 1px 1px rgba(42, 86, 116, 0.35);
+    }
   </style>
 </head>
 <body class="flex flex-col items-center justify-center p-4">
@@ -240,9 +244,9 @@
           <div class="pt-1 flex flex-col items-center">
             <div id="qrcode" class="p-2 bg-white/95 rounded-xl border border-[#79BBC3]/60 shadow-sm"></div>
             <p id="t-qr-label" class="text-[10px] font-mono font-bold text-[#2A5674] mt-1 tracking-wider">-</p>
-            <div class="mt-2.5 text-center bg-[#2A5674] border border-[#E8B32C] rounded-xl px-3.5 py-2.5 w-full shadow-sm">
-              <p class="text-[11px] font-bold text-[#F7DF8B]">Terima kasih telah memilih Mahika Trans!</p>
-              <p class="text-[10px] text-[#F7DF8B]/90 mt-0.5">Harap tiba 30 menit sebelum keberangkatan.</p>
+            <div class="mt-2.5 text-center w-full px-2 py-1">
+              <p class="text-[11px] font-bold footer-note-yellow">Terima kasih telah memilih Mahika Trans!</p>
+              <p class="text-[10px] font-medium footer-note-yellow mt-0.5">Harap tiba 30 menit sebelum keberangkatan.</p>
             </div>
           </div>
         </div>
@@ -678,20 +682,17 @@
       ctx.font = '700 24px monospace';
       ctx.fillText(r.id || '-', W / 2, qrY + qrBox + 34);
 
-      const footY = qrY + qrBox + 72;
-      roundRectPath(ctx, pad + 40, footY, cardW - 80, 124, 24);
-      ctx.fillStyle = '#2A5674';
-      ctx.fill();
-      ctx.strokeStyle = '#E8B32C';
-      ctx.lineWidth = 3;
-      ctx.stroke();
-
-      ctx.fillStyle = '#F7DF8B';
+      const footY = qrY + qrBox + 98;
+      ctx.save();
+      ctx.shadowColor = 'rgba(42, 86, 116, 0.32)';
+      ctx.shadowBlur = 4;
+      ctx.shadowOffsetY = 2;
+      ctx.fillStyle = '#E8B32C';
       ctx.font = '700 26px Poppins, sans-serif';
-      ctx.fillText('Terima kasih telah memilih Mahika Trans!', W / 2, footY + 46);
-      ctx.fillStyle = 'rgba(247, 223, 139, 0.9)';
+      ctx.fillText('Terima kasih telah memilih Mahika Trans!', W / 2, footY);
       ctx.font = '500 22px Poppins, sans-serif';
-      ctx.fillText('Harap tiba 30 menit sebelum keberangkatan.', W / 2, footY + 88);
+      ctx.fillText('Harap tiba 30 menit sebelum keberangkatan.', W / 2, footY + 42);
+      ctx.restore();
 
       ctx.restore();
 
