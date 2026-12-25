@@ -240,9 +240,9 @@
           <div class="pt-1 flex flex-col items-center">
             <div id="qrcode" class="p-2 bg-white/95 rounded-xl border border-[#79BBC3]/60 shadow-sm"></div>
             <p id="t-qr-label" class="text-[10px] font-mono font-bold text-[#2A5674] mt-1 tracking-wider">-</p>
-            <div class="mt-2.5 text-center bg-white/92 border border-[#79BBC3]/40 rounded-xl px-3.5 py-2.5 w-full shadow-sm">
-              <p class="text-[11px] font-bold text-[#2A5674]">Terima kasih telah memilih Mahika Trans!</p>
-              <p class="text-[10px] text-[#3F7994] mt-0.5">Harap tiba 30 menit sebelum keberangkatan.</p>
+            <div class="mt-2.5 text-center bg-[#2A5674] border border-[#E8B32C] rounded-xl px-3.5 py-2.5 w-full shadow-sm">
+              <p class="text-[11px] font-bold text-[#F7DF8B]">Terima kasih telah memilih Mahika Trans!</p>
+              <p class="text-[10px] text-[#F7DF8B]/90 mt-0.5">Harap tiba 30 menit sebelum keberangkatan.</p>
             </div>
           </div>
         </div>
@@ -680,16 +680,16 @@
 
       const footY = qrY + qrBox + 72;
       roundRectPath(ctx, pad + 40, footY, cardW - 80, 124, 24);
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.94)';
+      ctx.fillStyle = '#2A5674';
       ctx.fill();
-      ctx.strokeStyle = '#CBE3E7';
-      ctx.lineWidth = 2;
+      ctx.strokeStyle = '#E8B32C';
+      ctx.lineWidth = 3;
       ctx.stroke();
 
-      ctx.fillStyle = '#2A5674';
+      ctx.fillStyle = '#F7DF8B';
       ctx.font = '700 26px Poppins, sans-serif';
       ctx.fillText('Terima kasih telah memilih Mahika Trans!', W / 2, footY + 46);
-      ctx.fillStyle = '#3F7994';
+      ctx.fillStyle = 'rgba(247, 223, 139, 0.9)';
       ctx.font = '500 22px Poppins, sans-serif';
       ctx.fillText('Harap tiba 30 menit sebelum keberangkatan.', W / 2, footY + 88);
 
