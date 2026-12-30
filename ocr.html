@@ -1,0 +1,1050 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>PindaiLokal — Pemindai OCR Privat di Browser</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Tesseract.js v5 CDN (OCR 100% di sisi klien) -->
+    <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+                    },
+                    colors: {
+                        canvas: '#F2FAFC',
+                        surface: '#FFFFFF',
+                        line: '#CFEBF4',
+                        sage: {
+                            DEFAULT: '#0B3A52',
+                            hover: '#082C3E',
+                            soft: '#E3F6FC',
+                            muted: '#3D6273',
+                        },
+                        sand: '#F7FCFD',
+                        ink: '#072738',
+                        muted: '#3D6273',
+                        mist: '#A7E3F5',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        html, body {
+            background-color: #F2FAFC;
+            background-image: radial-gradient(circle at 0% 0%, rgba(167, 227, 245, 0.25) 0%, rgba(242, 250, 252, 0) 45%);
+            color: #072738;
+            overflow-x: hidden;
+        }
+        /* Scrollbar halus sesuai palet Ocean Mist */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #B8DFEC; border-radius: 9999px; }
+        ::-webkit-scrollbar-thumb:hover { background: #89C9DF; }
+
+        /* Aksen gradient Ocean Mist */
+        .bg-ocean-gradient {
+            background: linear-gradient(135deg, #0B3A52 0%, #1C6E8C 55%, #A7E3F5 100%);
+        }
+        .bg-ocean-btn {
+            background: linear-gradient(135deg, #0B3A52 0%, #165B75 100%);
+        }
+        .bg-ocean-btn:hover {
+            background: linear-gradient(135deg, #082C3E 0%, #0B3A52 100%);
+        }
+
+        /* Animasi garis pindai lembut pada kamera */
+        @keyframes softScan {
+            0% { top: 10%; opacity: 0.25; }
+            50% { top: 86%; opacity: 0.85; }
+            100% { top: 10%; opacity: 0.25; }
+        }
+        .animate-soft-scan {
+            animation: softScan 3.2s ease-in-out infinite;
+        }
+
+        /* Sudut bingkai panduan kamera */
+        .frame-corner {
+            position: absolute;
+            width: 22px;
+            height: 22px;
+            border-color: rgba(167, 227, 245, 0.95);
+            border-style: solid;
+        }
+
+        /* Slider range Ocean Mist */
+        input[type="range"].sage-range {
+            accent-color: #0B3A52;
+        }
+    </style>
+</head>
+<body class="bg-canvas text-ink font-sans min-h-screen flex flex-col antialiased selection:bg-sage-soft selection:text-sage">
+
+    <!-- Notifikasi Toast (pengganti alert()) -->
+    <div id="toast" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 hidden transition-all duration-300">
+        <div id="toastInner" class="px-4 py-2.5 rounded-xl shadow-md text-sm font-medium flex items-center gap-2 border">
+            <span id="toastIcon" class="text-xs font-bold"></span>
+            <span id="toastMessage"></span>
+        </div>
+    </div>
+
+    <!-- Header Minimalis -->
+    <header class="sticky top-0 z-30 bg-surface/90 backdrop-blur-md border-b border-line">
+        <div class="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <div class="w-9 h-9 rounded-xl bg-ocean-gradient flex items-center justify-center text-white shadow-sm">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/>
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"/>
+                    </svg>
+                </div>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <h1 class="text-base sm:text-lg font-bold tracking-tight text-ink">PindaiLokal</h1>
+                        <span class="hidden sm:inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-full bg-sage-soft text-sage border border-sage/15">
+                            <span class="w-1.5 h-1.5 rounded-full bg-sage"></span>
+                            100% Lokal di Perangkat
+                        </span>
+                    </div>
+                    <p class="text-xs text-muted">Pemindai OCR Privat di Browser</p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2">
+                <!-- Indikator lokal ringkas khusus mobile -->
+                <span class="sm:hidden inline-flex items-center gap-1 text-[10px] font-medium px-2 py-1 rounded-full bg-sage-soft text-sage">
+                    <span class="w-1.5 h-1.5 rounded-full bg-sage"></span>
+                    Lokal
+                </span>
+                <!-- Tombol Riwayat -->
+                <button id="btnToggleHistory" class="px-3 py-2 rounded-xl text-xs sm:text-sm font-medium bg-sand hover:bg-sage-soft text-ink border border-line transition flex items-center gap-1.5">
+                    <svg class="w-4 h-4 text-sage" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                    </svg>
+                    <span>Riwayat</span>
+                    <span id="historyBadge" class="ml-0.5 px-1.5 py-0.2 rounded-full text-[11px] bg-sage text-white font-semibold hidden">0</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Konten Utama -->
+    <main class="max-w-6xl w-full mx-auto px-4 py-5 flex-1 grid grid-cols-1 lg:grid-cols-12 gap-5">
+
+        <!-- Kolom Kiri: Input Kamera / Unggah & Prapemrosesan (7 kolom) -->
+        <section class="lg:col-span-7 flex flex-col gap-5">
+
+            <!-- Kartu Input Gambar -->
+            <div class="bg-surface rounded-2xl border border-line shadow-sm overflow-hidden flex flex-col">
+                <!-- Tab Navigasi -->
+                <div class="flex p-1.5 gap-1.5 bg-sand/70 border-b border-line">
+                    <button id="tabCamera" class="flex-1 py-2.5 px-3 rounded-xl text-sm font-semibold transition flex items-center justify-center gap-2 bg-surface text-sage shadow-sm border border-line/80">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/>
+                        </svg>
+                        Kamera Langsung
+                    </button>
+                    <button id="tabUpload" class="flex-1 py-2.5 px-3 rounded-xl text-sm font-medium transition flex items-center justify-center gap-2 text-muted hover:text-ink hover:bg-surface/60">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/>
+                        </svg>
+                        Unggah Gambar
+                    </button>
+                </div>
+
+                <!-- Panel Kamera Langsung -->
+                <div id="panelCamera" class="relative bg-[#072738] flex flex-col items-center justify-center min-h-[320px] sm:min-h-[390px]">
+                    <video id="video" autoplay playsinline muted class="w-full h-full max-h-[450px] object-cover hidden"></video>
+
+                    <!-- Overlay Bingkai Panduan Dokumen -->
+                    <div id="guideOverlay" class="hidden absolute inset-0 pointer-events-none flex items-center justify-center p-6">
+                        <div id="guideFrame" class="relative w-full max-w-md aspect-[1.58/1] rounded-xl shadow-[0_0_0_9999px_rgba(43,51,48,0.45)] border border-white/30 transition-all duration-300">
+                            <div class="frame-corner top-0 left-0 border-t-2 border-l-2 rounded-tl-xl"></div>
+                            <div class="frame-corner top-0 right-0 border-t-2 border-r-2 rounded-tr-xl"></div>
+                            <div class="frame-corner bottom-0 left-0 border-b-2 border-l-2 rounded-bl-xl"></div>
+                            <div class="frame-corner bottom-0 right-0 border-b-2 border-r-2 rounded-br-xl"></div>
+                            <div class="absolute left-4 right-4 h-[2px] rounded-full bg-sage-soft/80 animate-soft-scan"></div>
+                            <div class="absolute -bottom-8 left-0 right-0 text-center">
+                                <span id="guideLabel" class="text-[11px] font-medium text-white bg-ink/75 px-3 py-1 rounded-full backdrop-blur-sm">Posisikan KTP / kartu di dalam bingkai</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Placeholder Kamera Belum Aktif / Error -->
+                    <div id="cameraPlaceholder" class="p-6 text-center flex flex-col items-center justify-center gap-4 text-sage-soft">
+                        <div class="w-14 h-14 rounded-2xl bg-white/10 border border-white/15 flex items-center justify-center">
+                            <svg class="w-7 h-7 text-sage-soft" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"/>
+                            </svg>
+                        </div>
+                        <div class="max-w-xs">
+                            <p id="cameraStatusTitle" class="font-semibold text-white text-sm sm:text-base">Kamera Belum Diaktifkan</p>
+                            <p id="cameraStatusDesc" class="text-xs text-sage-soft/80 mt-1.5 leading-relaxed">Arahkan kamera ke KTP, KK, atau dokumen lainnya untuk memindai teks secara privat langsung di perangkatmu.</p>
+                        </div>
+                        <div class="flex flex-wrap items-center justify-center gap-2">
+                            <button id="btnStartCamera" class="px-5 py-2.5 rounded-xl bg-ocean-btn text-white font-medium text-sm shadow-sm transition flex items-center gap-2">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"/>
+                                </svg>
+                                Aktifkan Kamera
+                            </button>
+                            <button id="btnFallbackUpload" class="hidden px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white font-medium text-sm transition">
+                                Unggah Gambar Saja
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Kontrol Kamera Aktif -->
+                    <div id="cameraControls" class="hidden w-full p-3 bg-surface border-t border-line flex items-center justify-between gap-2">
+                        <button id="btnSwitchCamera" class="px-3 py-2.5 rounded-xl bg-sand hover:bg-sage-soft text-ink text-xs font-medium transition flex items-center gap-1.5 border border-line" title="Ganti Kamera Depan/Belakang">
+                            <svg class="w-4 h-4 text-sage" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+                            </svg>
+                            <span class="hidden sm:inline">Ganti Kamera</span>
+                        </button>
+
+                        <button id="btnCapture" class="px-6 py-2.5 rounded-xl bg-sage hover:bg-sage-hover active:scale-[0.98] text-white font-semibold text-sm shadow-sm transition flex items-center gap-2">
+                            <span class="w-3 h-3 rounded-full border-2 border-white"></span>
+                            Ambil Foto
+                        </button>
+
+                        <button id="btnToggleGuide" class="px-3 py-2.5 rounded-xl bg-sand hover:bg-sage-soft text-ink text-xs font-medium transition flex items-center gap-1.5 border border-line" title="Ubah Rasio Bingkai">
+                            <svg class="w-4 h-4 text-sage" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"/>
+                            </svg>
+                            <span id="guideModeText">KTP</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Panel Unggah Gambar (Drag & Drop) -->
+                <div id="panelUpload" class="hidden p-5 sm:p-7">
+                    <div id="dropZone" class="border-2 border-dashed border-line hover:border-sage rounded-2xl p-8 text-center transition cursor-pointer bg-canvas/70 flex flex-col items-center justify-center gap-3 min-h-[290px]">
+                        <div class="w-14 h-14 rounded-2xl bg-sage-soft flex items-center justify-center text-sage">
+                            <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/>
+                            </svg>
+                        </div>
+                        <div>
+                            <p class="font-semibold text-sm sm:text-base text-ink">Tarik & letakkan gambar dokumen di sini</p>
+                            <p class="text-xs text-muted mt-1">Atau pilih foto dari galeri / komputer (JPG, PNG, WEBP)</p>
+                        </div>
+                        <input type="file" id="fileInput" accept="image/*" class="hidden">
+                        <button type="button" id="btnPickFile" class="mt-2 px-5 py-2.5 rounded-xl bg-sage hover:bg-sage-hover text-white font-medium text-sm shadow-sm transition">
+                            Pilih Gambar
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Panel Prapemrosesan Gambar (Canvas Preview) -->
+            <div id="previewCard" class="hidden bg-surface rounded-2xl border border-line shadow-sm p-4 sm:p-5 flex flex-col gap-4">
+                <div class="flex items-center justify-between gap-2">
+                    <h2 class="text-sm font-semibold text-ink flex items-center gap-2">
+                        <svg class="w-4 h-4 text-sage" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+                        </svg>
+                        Prapemrosesan Gambar
+                    </h2>
+                    <div class="flex items-center gap-2">
+                        <button id="btnResetFilters" class="text-xs font-medium text-sage hover:text-sage-hover px-2 py-1 rounded-lg hover:bg-sage-soft transition">Reset Filter</button>
+                        <button id="btnClearImage" class="text-xs font-medium text-muted hover:text-[#9E524E] px-2 py-1 rounded-lg hover:bg-sand transition">Hapus Foto</button>
+                    </div>
+                </div>
+
+                <!-- Canvas Preview -->
+                <div class="bg-canvas rounded-xl border border-line overflow-hidden flex items-center justify-center max-h-[340px] p-2">
+                    <canvas id="previewCanvas" class="max-w-full max-h-[320px] rounded-lg object-contain"></canvas>
+                </div>
+
+                <!-- Kontrol Filter -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                    <div class="p-3 rounded-xl bg-canvas border border-line flex flex-col gap-1.5">
+                        <div class="flex justify-between">
+                            <span class="font-medium text-ink">Kontras</span>
+                            <span id="contrastVal" class="font-semibold text-sage">125%</span>
+                        </div>
+                        <input type="range" id="rangeContrast" min="60" max="200" value="125" class="w-full sage-range">
+                    </div>
+
+                    <div class="p-3 rounded-xl bg-canvas border border-line flex flex-col gap-1.5">
+                        <div class="flex justify-between">
+                            <span class="font-medium text-ink">Kecerahan</span>
+                            <span id="brightnessVal" class="font-semibold text-sage">105%</span>
+                        </div>
+                        <input type="range" id="rangeBrightness" min="60" max="160" value="105" class="w-full sage-range">
+                    </div>
+                </div>
+
+                <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <label class="flex items-center gap-2 px-3 py-2 rounded-xl bg-canvas border border-line cursor-pointer select-none">
+                        <input type="checkbox" id="chkGrayscale" checked class="rounded border-line text-sage focus:ring-sage accent-[#0B3A52]">
+                        <span class="font-medium text-ink">Grayscale (hitam-putih lembut)</span>
+                    </label>
+
+                    <div class="flex items-center gap-2">
+                        <button id="btnRotateLeft" class="px-3 py-2 rounded-xl bg-sand hover:bg-sage-soft border border-line text-ink font-medium transition flex items-center gap-1.5" title="Putar 90° Kiri">
+                            <svg class="w-3.5 h-3.5 text-sage" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6"/>
+                            </svg>
+                            Putar Kiri
+                        </button>
+                        <button id="btnRotateRight" class="px-3 py-2 rounded-xl bg-sand hover:bg-sage-soft border border-line text-ink font-medium transition flex items-center gap-1.5" title="Putar 90° Kanan">
+                            Putar Kanan
+                            <svg class="w-3.5 h-3.5 text-sage" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M21 10h-10a8 8 0 00-8 8v2M21 10l-6 6m6-6l-6-6"/>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Pilihan Bahasa OCR & Tombol Mulai -->
+                <div class="pt-1 flex flex-col sm:flex-row gap-3 items-stretch sm:items-center">
+                    <select id="ocrLang" class="px-3.5 py-2.5 rounded-xl bg-canvas border border-line text-sm font-medium text-ink focus:outline-none focus:ring-2 focus:ring-sage/30 focus:border-sage">
+                        <option value="ind+eng">Indonesia + Inggris (ind+eng)</option>
+                        <option value="ind">Indonesia saja (ind)</option>
+                        <option value="eng">Inggris saja (eng)</option>
+                    </select>
+                    <button id="btnRunOcr" class="flex-1 py-2.5 px-5 rounded-xl bg-sage hover:bg-sage-hover active:scale-[0.99] text-white font-semibold text-sm shadow-sm transition flex items-center justify-center gap-2">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/>
+                        </svg>
+                        Pindai Teks Sekarang
+                    </button>
+                </div>
+
+                <!-- Progress Bar Halus -->
+                <div id="ocrProgressBox" class="hidden flex flex-col gap-1.5 pt-1">
+                    <div class="flex justify-between text-xs font-medium">
+                        <span id="ocrStatusText" class="text-sage">Menyiapkan model OCR...</span>
+                        <span id="ocrPercentText" class="text-muted">0%</span>
+                    </div>
+                    <div class="w-full h-2 bg-sage-soft rounded-full overflow-hidden">
+                        <div id="ocrProgressBar" class="h-full bg-ocean-gradient rounded-full transition-all duration-300" style="width: 0%"></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Kolom Kanan: Mode Ekstraksi, Hasil & Aksi (5 kolom) -->
+        <section class="lg:col-span-5 flex flex-col gap-5">
+            <div class="bg-surface rounded-2xl border border-line shadow-sm p-4 sm:p-5 flex flex-col gap-4 flex-1">
+                <div class="flex items-center justify-between gap-2">
+                    <h2 class="text-sm font-semibold text-ink flex items-center gap-2">
+                        <svg class="w-4 h-4 text-sage" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+                        </svg>
+                        Hasil Ekstraksi
+                    </h2>
+                    <span id="modeIndicator" class="text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-sand text-muted border border-line">Teks Umum</span>
+                </div>
+
+                <!-- Pilihan Mode Ekstraksi -->
+                <div class="grid grid-cols-3 p-1 bg-sand/80 rounded-xl gap-1 border border-line/70">
+                    <button id="modeGeneral" class="py-1.5 px-2 rounded-lg text-[11px] sm:text-xs font-semibold transition bg-surface text-sage shadow-sm">
+                        Teks Umum
+                    </button>
+                    <button id="modeKtp" class="py-1.5 px-2 rounded-lg text-[11px] sm:text-xs font-medium transition text-muted hover:text-ink">
+                        Parse KTP
+                    </button>
+                    <button id="modeKk" class="py-1.5 px-2 rounded-lg text-[11px] sm:text-xs font-medium transition text-muted hover:text-ink">
+                        Parse KK
+                    </button>
+                </div>
+
+                <!-- Area Mode 1: Teks Umum -->
+                <div id="viewGeneral" class="flex-1 flex flex-col min-h-[300px]">
+                    <textarea id="rawTextArea" placeholder="Teks hasil pemindaian OCR akan muncul di sini. Kamu bebas mengedit sebelum menyalin atau mengunduh..." class="w-full flex-1 min-h-[300px] p-3.5 rounded-xl bg-canvas border border-line text-sm text-ink leading-relaxed focus:outline-none focus:ring-2 focus:ring-sage/25 focus:border-sage resize-y"></textarea>
+                </div>
+
+                <!-- Area Mode 2: Smart Parse KTP (Editable Form) -->
+                <div id="viewKtp" class="hidden flex-1 flex flex-col gap-2.5 max-h-[420px] overflow-y-auto pr-1">
+                    <p class="text-[11px] text-muted bg-sage-soft/70 border border-sage/15 rounded-xl px-3 py-2">Hasil ekstraksi otomatis dapat langsung kamu koreksi jika ada huruf/angka yang kurang tepat.</p>
+                    <div id="ktpFormFields" class="flex flex-col gap-2.5"></div>
+                </div>
+
+                <!-- Area Mode 3: Smart Parse KK (Editable Form + Teks Mentah) -->
+                <div id="viewKk" class="hidden flex-1 flex flex-col gap-2.5 max-h-[420px] overflow-y-auto pr-1">
+                    <p class="text-[11px] text-muted bg-sand border border-line rounded-xl px-3 py-2">Bagian kepala KK diekstrak ke form di bawah. Seluruh teks tabel anggota tetap tersedia di area teks mentah.</p>
+                    <div id="kkFormFields" class="flex flex-col gap-2.5"></div>
+                    <div class="pt-1">
+                        <label class="block text-[10px] font-semibold uppercase tracking-wider text-muted mb-1">Teks Mentah / Anggota Keluarga</label>
+                        <textarea id="kkRawPreview" class="w-full min-h-[120px] p-3 rounded-xl bg-canvas border border-line text-xs text-ink font-mono leading-relaxed focus:outline-none focus:ring-2 focus:ring-sage/25 focus:border-sage resize-y" placeholder="Teks lengkap Kartu Keluarga..."></textarea>
+                    </div>
+                </div>
+
+                <!-- Aksi Hasil -->
+                <div class="pt-3 border-t border-line flex flex-col gap-2">
+                    <div class="grid grid-cols-2 gap-2">
+                        <button id="btnCopyText" class="py-2.5 px-3 rounded-xl bg-sage hover:bg-sage-hover text-white font-semibold text-xs transition flex items-center justify-center gap-1.5 shadow-sm">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/>
+                            </svg>
+                            Salin Teks
+                        </button>
+                        <button id="btnSaveHistory" class="py-2.5 px-3 rounded-xl bg-sage-soft hover:bg-sage/20 text-sage font-semibold text-xs transition flex items-center justify-center gap-1.5 border border-sage/20">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z"/>
+                            </svg>
+                            Simpan Riwayat
+                        </button>
+                    </div>
+                    <div class="grid grid-cols-3 gap-2">
+                        <button id="btnDownloadTxt" class="py-2 px-2 rounded-xl bg-sand hover:bg-sage-soft border border-line text-xs font-medium text-ink transition">.TXT</button>
+                        <button id="btnDownloadCsv" class="py-2 px-2 rounded-xl bg-sand hover:bg-sage-soft border border-line text-xs font-medium text-ink transition">.CSV</button>
+                        <button id="btnDownloadJson" class="py-2 px-2 rounded-xl bg-sand hover:bg-sage-soft border border-line text-xs font-medium text-ink transition">.JSON</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Footer Singkat -->
+    <footer class="max-w-6xl w-full mx-auto px-4 pb-5 text-center text-[11px] text-muted">
+        PindaiLokal · Semua gambar dan teks diproses 100% di browsermu tanpa unggahan ke server eksternal.
+    </footer>
+
+    <!-- Drawer Riwayat Pemindaian Lokal -->
+    <div id="historyDrawer" class="fixed inset-0 z-40 hidden">
+        <div id="historyBackdrop" class="absolute inset-0 bg-ink/35 backdrop-blur-[2px]"></div>
+        <aside class="absolute right-0 top-0 bottom-0 w-full max-w-md bg-surface border-l border-line shadow-xl flex flex-col">
+            <div class="p-4 border-b border-line flex items-center justify-between bg-canvas/70">
+                <div>
+                    <h3 class="font-bold text-sm sm:text-base text-ink">Riwayat Pemindaian Lokal</h3>
+                    <p class="text-[11px] text-muted">Tersimpan privat di browser (localStorage)</p>
+                </div>
+                <button id="btnCloseHistory" class="p-2 rounded-xl hover:bg-sand text-muted hover:text-ink transition">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+                    </svg>
+                </button>
+            </div>
+            <div id="historyList" class="flex-1 overflow-y-auto p-4 flex flex-col gap-3"></div>
+            <div class="p-4 border-t border-line bg-canvas/60">
+                <button id="btnClearAllHistory" class="w-full py-2.5 rounded-xl bg-sand hover:bg-line text-muted hover:text-ink font-medium text-xs transition border border-line">
+                    Hapus Semua Riwayat
+                </button>
+            </div>
+        </aside>
+    </div>
+
+    <script>
+        /**
+         * PindaiLokal — OCR Dokumen Pribadi (100% Client-Side)
+         */
+        (() => {
+            // === Definisi Field KTP & KK ===
+            const KTP_FIELDS = [
+                'NIK', 'Nama', 'Tempat/Tgl Lahir', 'Jenis Kelamin',
+                'Alamat', 'RT/RW', 'Kel/Desa', 'Kecamatan',
+                'Agama', 'Status Perkawinan', 'Pekerjaan', 'Kewarganegaraan', 'Berlaku Hingga'
+            ];
+            const KK_FIELDS = [
+                'No. KK', 'Nama Kepala Keluarga', 'Alamat', 'RT/RW',
+                'Desa/Kelurahan', 'Kecamatan', 'Kabupaten/Kota', 'Provinsi'
+            ];
+
+            // === State ===
+            let stream = null;
+            let currentFacingMode = 'environment';
+            let guideMode = 'ktp'; // 'ktp' | 'a4'
+            let loadedImage = null;
+            let rotationAngle = 0;
+            let activeResultMode = 'general'; // 'general' | 'ktp' | 'kk'
+            let ktpData = {};
+            let kkData = {};
+            let isProcessing = false;
+            const HISTORY_KEY = 'pindailokal_kalem_history_v1';
+
+            const el = (id) => document.getElementById(id);
+            const video = el('video');
+            const previewCanvas = el('previewCanvas');
+            const ctx = previewCanvas.getContext('2d', { willReadFrequently: true });
+
+            // === Toast Notification (Kalem) ===
+            let toastTimer;
+            function showToast(message, type = 'success') {
+                const toast = el('toast');
+                const inner = el('toastInner');
+                el('toastMessage').textContent = message;
+
+                const styles = {
+                    success: 'bg-sage text-white border-sage-hover',
+                    info: 'bg-surface text-ink border-line',
+                    error: 'bg-[#F8EFEF] text-[#7A3B37] border-[#E8CFCF]'
+                };
+                inner.className = `px-4 py-2.5 rounded-xl shadow-md text-xs sm:text-sm font-medium flex items-center gap-2 border ${styles[type] || styles.info}`;
+                el('toastIcon').textContent = type === 'success' ? '✓' : type === 'error' ? '!' : 'i';
+
+                toast.classList.remove('hidden');
+                clearTimeout(toastTimer);
+                toastTimer = setTimeout(() => toast.classList.add('hidden'), 2800);
+            }
+
+            // === Tab Input: Kamera / Unggah ===
+            function switchInputTab(tab) {
+                const isCam = tab === 'camera';
+                el('panelCamera').classList.toggle('hidden', !isCam);
+                el('panelUpload').classList.toggle('hidden', isCam);
+
+                el('tabCamera').className = isCam
+                    ? 'flex-1 py-2.5 px-3 rounded-xl text-sm font-semibold transition flex items-center justify-center gap-2 bg-surface text-sage shadow-sm border border-line/80'
+                    : 'flex-1 py-2.5 px-3 rounded-xl text-sm font-medium transition flex items-center justify-center gap-2 text-muted hover:text-ink hover:bg-surface/60';
+                el('tabUpload').className = !isCam
+                    ? 'flex-1 py-2.5 px-3 rounded-xl text-sm font-semibold transition flex items-center justify-center gap-2 bg-surface text-sage shadow-sm border border-line/80'
+                    : 'flex-1 py-2.5 px-3 rounded-xl text-sm font-medium transition flex items-center justify-center gap-2 text-muted hover:text-ink hover:bg-surface/60';
+            }
+            el('tabCamera').addEventListener('click', () => switchInputTab('camera'));
+            el('tabUpload').addEventListener('click', () => switchInputTab('upload'));
+            el('btnFallbackUpload').addEventListener('click', () => switchInputTab('upload'));
+
+            // === Kamera ===
+            function stopCamera() {
+                if (stream) {
+                    stream.getTracks().forEach(t => t.stop());
+                    stream = null;
+                }
+            }
+
+            async function startCamera() {
+                stopCamera();
+                if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                    el('cameraStatusTitle').textContent = 'Kamera Tidak Tersedia';
+                    el('cameraStatusDesc').textContent = 'Perangkat atau browser ini belum mendukung akses kamera langsung. Silakan gunakan tab Unggah Gambar.';
+                    el('btnFallbackUpload').classList.remove('hidden');
+                    showToast('Kamera tidak didukung di browser ini.', 'error');
+                    return;
+                }
+                try {
+                    stream = await navigator.mediaDevices.getUserMedia({
+                        video: {
+                            facingMode: { ideal: currentFacingMode },
+                            width: { ideal: 1920 },
+                            height: { ideal: 1080 }
+                        },
+                        audio: false
+                    });
+                    video.srcObject = stream;
+                    await video.play();
+                    video.classList.remove('hidden');
+                    el('guideOverlay').classList.remove('hidden');
+                    el('cameraPlaceholder').classList.add('hidden');
+                    el('cameraControls').classList.remove('hidden');
+                    showToast('Kamera siap digunakan.', 'info');
+                } catch {
+                    el('cameraStatusTitle').textContent = 'Akses Kamera Memerlukan Izin / HTTPS';
+                    el('cameraStatusDesc').textContent = 'Pastikan izin kamera diberikan dan halaman dibuka melalui HTTPS atau localhost. Kamu tetap bisa memindai lewat Unggah Gambar.';
+                    el('btnFallbackUpload').classList.remove('hidden');
+                    showToast('Tidak dapat membuka kamera. Gunakan Unggah Gambar.', 'error');
+                }
+            }
+
+            el('btnStartCamera').addEventListener('click', startCamera);
+            el('btnSwitchCamera').addEventListener('click', () => {
+                currentFacingMode = currentFacingMode === 'environment' ? 'user' : 'environment';
+                startCamera();
+            });
+
+            el('btnToggleGuide').addEventListener('click', () => {
+                const frame = el('guideFrame');
+                if (guideMode === 'ktp') {
+                    guideMode = 'a4';
+                    frame.classList.remove('aspect-[1.58/1]', 'max-w-md');
+                    frame.classList.add('aspect-[1/1.41]', 'max-w-[260px]');
+                    el('guideLabel').textContent = 'Posisikan dokumen A4 / KK di dalam bingkai';
+                    el('guideModeText').textContent = 'A4';
+                } else {
+                    guideMode = 'ktp';
+                    frame.classList.remove('aspect-[1/1.41]', 'max-w-[260px]');
+                    frame.classList.add('aspect-[1.58/1]', 'max-w-md');
+                    el('guideLabel').textContent = 'Posisikan KTP / kartu di dalam bingkai';
+                    el('guideModeText').textContent = 'KTP';
+                }
+            });
+
+            el('btnCapture').addEventListener('click', () => {
+                if (!video.videoWidth) return;
+                const tmp = document.createElement('canvas');
+                tmp.width = video.videoWidth;
+                tmp.height = video.videoHeight;
+                tmp.getContext('2d').drawImage(video, 0, 0);
+                loadDataUrl(tmp.toDataURL('image/png'), 'Foto berhasil diambil.');
+            });
+
+            // === Unggah Gambar ===
+            const dropZone = el('dropZone');
+            const fileInput = el('fileInput');
+            el('btnPickFile').addEventListener('click', (e) => { e.stopPropagation(); fileInput.click(); });
+            dropZone.addEventListener('click', () => fileInput.click());
+
+            ['dragenter', 'dragover'].forEach(evt => {
+                dropZone.addEventListener(evt, (e) => {
+                    e.preventDefault();
+                    dropZone.classList.add('border-sage', 'bg-sage-soft/50');
+                });
+            });
+            ['dragleave', 'drop'].forEach(evt => {
+                dropZone.addEventListener(evt, (e) => {
+                    e.preventDefault();
+                    dropZone.classList.remove('border-sage', 'bg-sage-soft/50');
+                });
+            });
+            dropZone.addEventListener('drop', (e) => {
+                if (e.dataTransfer.files[0]) handleImageFile(e.dataTransfer.files[0]);
+            });
+            fileInput.addEventListener('change', (e) => {
+                if (e.target.files[0]) handleImageFile(e.target.files[0]);
+                fileInput.value = '';
+            });
+
+            function handleImageFile(file) {
+                if (!file.type.startsWith('image/')) {
+                    showToast('Pilih file gambar (JPG, PNG, WEBP).', 'error');
+                    return;
+                }
+                const reader = new FileReader();
+                reader.onload = (ev) => loadDataUrl(ev.target.result, 'Gambar siap diproses.');
+                reader.readAsDataURL(file);
+            }
+
+            function loadDataUrl(src, msg) {
+                const img = new Image();
+                img.onload = () => {
+                    loadedImage = img;
+                    rotationAngle = 0;
+                    el('previewCard').classList.remove('hidden');
+                    renderPreprocessedImage();
+                    el('previewCard').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                    showToast(msg, 'success');
+                };
+                img.src = src;
+            }
+
+            // === Prapemrosesan Gambar (Grayscale, Kontras, Kecerahan, Rotasi, Reset) ===
+            function renderPreprocessedImage() {
+                if (!loadedImage) return;
+                const isRotated = rotationAngle === 90 || rotationAngle === 270;
+                const maxDim = 1600;
+                let w = loadedImage.width;
+                let h = loadedImage.height;
+                if (w > maxDim || h > maxDim) {
+                    const s = maxDim / Math.max(w, h);
+                    w = Math.round(w * s);
+                    h = Math.round(h * s);
+                }
+
+                previewCanvas.width = isRotated ? h : w;
+                previewCanvas.height = isRotated ? w : h;
+
+                const contrast = parseInt(el('rangeContrast').value, 10);
+                const brightness = parseInt(el('rangeBrightness').value, 10);
+                const grayscale = el('chkGrayscale').checked;
+
+                el('contrastVal').textContent = `${contrast}%`;
+                el('brightnessVal').textContent = `${brightness}%`;
+
+                ctx.save();
+                ctx.filter = `contrast(${contrast}%) brightness(${brightness}%)${grayscale ? ' grayscale(100%)' : ''}`;
+                ctx.translate(previewCanvas.width / 2, previewCanvas.height / 2);
+                ctx.rotate((rotationAngle * Math.PI) / 180);
+                ctx.drawImage(loadedImage, -w / 2, -h / 2, w, h);
+                ctx.restore();
+            }
+
+            el('chkGrayscale').addEventListener('change', renderPreprocessedImage);
+            el('rangeContrast').addEventListener('input', renderPreprocessedImage);
+            el('rangeBrightness').addEventListener('input', renderPreprocessedImage);
+            el('btnRotateLeft').addEventListener('click', () => {
+                rotationAngle = (rotationAngle + 270) % 360;
+                renderPreprocessedImage();
+            });
+            el('btnRotateRight').addEventListener('click', () => {
+                rotationAngle = (rotationAngle + 90) % 360;
+                renderPreprocessedImage();
+            });
+            el('btnResetFilters').addEventListener('click', () => {
+                el('chkGrayscale').checked = false;
+                el('rangeContrast').value = 100;
+                el('rangeBrightness').value = 100;
+                rotationAngle = 0;
+                renderPreprocessedImage();
+                showToast('Filter & rotasi direset.', 'info');
+            });
+            el('btnClearImage').addEventListener('click', () => {
+                loadedImage = null;
+                el('previewCard').classList.add('hidden');
+                el('ocrProgressBox').classList.add('hidden');
+            });
+
+            // === OCR Lokal (Tesseract.js) ===
+            el('btnRunOcr').addEventListener('click', async () => {
+                if (!loadedImage || isProcessing) return;
+                isProcessing = true;
+                const btn = el('btnRunOcr');
+                btn.disabled = true;
+                btn.classList.add('opacity-60', 'cursor-not-allowed');
+                el('ocrProgressBox').classList.remove('hidden');
+                updateProgress('Memuat model OCR lokal...', 5);
+
+                const lang = el('ocrLang').value;
+
+                try {
+                    const res = await Tesseract.recognize(previewCanvas, lang, {
+                        logger: (m) => {
+                            const map = {
+                                'loading tesseract core': 'Memuat inti Tesseract...',
+                                'initializing tesseract': 'Menyiapkan mesin OCR...',
+                                'loading language traineddata': `Memuat model bahasa (${lang})...`,
+                                'initializing api': 'Menyiapkan pembacaan teks...',
+                                'recognizing text': 'Membaca teks pada gambar...'
+                            };
+                            updateProgress(map[m.status] || m.status, Math.round((m.progress || 0) * 100));
+                        }
+                    });
+
+                    const text = (res.data.text || '').trim();
+                    updateProgress('Selesai', 100);
+
+                    el('rawTextArea').value = text;
+                    el('kkRawPreview').value = text;
+
+                    ktpData = parseKtp(text);
+                    kkData = parseKk(text);
+                    renderEditableFields('ktpFormFields', KTP_FIELDS, ktpData, (k, v) => ktpData[k] = v);
+                    renderEditableFields('kkFormFields', KK_FIELDS, kkData, (k, v) => kkData[k] = v);
+
+                    showToast('Pemindaian selesai!', 'success');
+                } catch (err) {
+                    console.error(err);
+                    updateProgress('Gagal memindai teks.', 0);
+                    showToast('Terjadi kesalahan saat memindai. Pastikan internet aktif untuk mengunduh model bahasa pertama kali.', 'error');
+                } finally {
+                    isProcessing = false;
+                    btn.disabled = false;
+                    btn.classList.remove('opacity-60', 'cursor-not-allowed');
+                }
+            });
+
+            function updateProgress(text, pct) {
+                el('ocrStatusText').textContent = text;
+                el('ocrPercentText').textContent = `${pct}%`;
+                el('ocrProgressBar').style.width = `${pct}%`;
+            }
+
+            // === Regex Parser KTP ===
+            function parseKtp(raw) {
+                const text = raw.replace(/\r/g, '');
+                const normDigits = text.replace(/[Oo]/g, '0').replace(/[Il|]/g, '1');
+                const sixteen = normDigits.match(/\b(\d{16})\b/);
+                const pick = (patterns) => {
+                    for (const p of patterns) {
+                        const m = text.match(p);
+                        if (m && m[1]) {
+                            const v = m[1].replace(/^[\s:;.\-]+/, '').trim();
+                            if (v) return v;
+                        }
+                    }
+                    return '';
+                };
+                return {
+                    'NIK': pick([/NIK\s*[:\s]*(\d{16})/i]) || (sixteen ? sixteen[1] : ''),
+                    'Nama': pick([/NAMA\s*[:\s]*([^\n]+)/i]),
+                    'Tempat/Tgl Lahir': pick([/TEMPAT\s*\/?\s*TGL\.?\s*LAHIR\s*[:\s]*([^\n]+)/i]),
+                    'Jenis Kelamin': pick([/JENIS\s*KELAMIN\s*[:\s]*([A-Z\-\s]+?)(?:GOL|$|\n)/i]),
+                    'Alamat': pick([/ALAMAT\s*[:\s]*([^\n]+)/i]),
+                    'RT/RW': pick([/RT\s*\/?\s*RW\s*[:\s]*([0-9OIl]{1,3}\s*\/\s*[0-9OIl]{1,3})/i]),
+                    'Kel/Desa': pick([/(?:KEL\s*\/?\s*DESA|KELURAHAN|DESA)\s*[:\s]*([^\n]+)/i]),
+                    'Kecamatan': pick([/KECAMATAN\s*[:\s]*([^\n]+)/i]),
+                    'Agama': pick([/AGAMA\s*[:\s]*([A-Z]+)/i]),
+                    'Status Perkawinan': pick([/STATUS\s*PERKAWINAN\s*[:\s]*([^\n]+)/i]),
+                    'Pekerjaan': pick([/PEKERJAAN\s*[:\s]*([^\n]+)/i]),
+                    'Kewarganegaraan': pick([/KEWARGANEGARAAN\s*[:\s]*([A-Z]+)/i]),
+                    'Berlaku Hingga': pick([/BERLAKU\s*HINGGA\s*[:\s]*([^\n]+)/i])
+                };
+            }
+
+            // === Regex Parser KK ===
+            function parseKk(raw) {
+                const text = raw.replace(/\r/g, '');
+                const normDigits = text.replace(/[Oo]/g, '0').replace(/[Il|]/g, '1');
+                const sixteen = normDigits.match(/\b(\d{16})\b/);
+                const pick = (patterns) => {
+                    for (const p of patterns) {
+                        const m = text.match(p);
+                        if (m && m[1]) {
+                            const v = m[1].replace(/^[\s:;.\-]+/, '').trim();
+                            if (v) return v;
+                        }
+                    }
+                    return '';
+                };
+                return {
+                    'No. KK': pick([/NO\.?\s*KK\s*[:\s]*(\d{16})/i]) || (sixteen ? sixteen[1] : ''),
+                    'Nama Kepala Keluarga': pick([/NAMA\s+KEPALA\s+KELUARGA\s*[:\s]*([^\n]+)/i]),
+                    'Alamat': pick([/ALAMAT\s*[:\s]*([^\n]+)/i]),
+                    'RT/RW': pick([/RT\s*\/?\s*RW\s*[:\s]*([0-9OIl]{1,3}\s*\/\s*[0-9OIl]{1,3})/i]),
+                    'Desa/Kelurahan': pick([/(?:DESA\s*\/?\s*KELURAHAN|KELURAHAN|DESA)\s*[:\s]*([^\n]+)/i]),
+                    'Kecamatan': pick([/KECAMATAN\s*[:\s]*([^\n]+)/i]),
+                    'Kabupaten/Kota': pick([/(?:KABUPATEN\s*\/?\s*KOTA|KABUPATEN|KOTA)\s*[:\s]*([^\n]+)/i]),
+                    'Provinsi': pick([/PROVINSI\s*[:\s]*([^\n]+)/i])
+                };
+            }
+
+            // Render Form Editable untuk KTP / KK
+            function renderEditableFields(containerId, fieldNames, dataObj, onChange) {
+                const container = el(containerId);
+                container.innerHTML = '';
+                fieldNames.forEach(name => {
+                    const wrap = document.createElement('div');
+                    wrap.className = 'flex flex-col gap-1';
+
+                    const label = document.createElement('label');
+                    label.className = 'text-[10px] font-semibold uppercase tracking-wider text-muted';
+                    label.textContent = name;
+
+                    const input = document.createElement('input');
+                    input.type = 'text';
+                    input.value = dataObj[name] || '';
+                    input.placeholder = `Isi ${name}...`;
+                    input.className = 'w-full px-3 py-2 rounded-xl bg-canvas border border-line text-sm text-ink focus:outline-none focus:ring-2 focus:ring-sage/25 focus:border-sage';
+                    input.addEventListener('input', (e) => onChange(name, e.target.value));
+
+                    wrap.appendChild(label);
+                    wrap.appendChild(input);
+                    container.appendChild(wrap);
+                });
+            }
+
+            // Inisialisasi form kosong sejak awal
+            renderEditableFields('ktpFormFields', KTP_FIELDS, ktpData, (k, v) => ktpData[k] = v);
+            renderEditableFields('kkFormFields', KK_FIELDS, kkData, (k, v) => kkData[k] = v);
+
+            // === Mode Ekstraksi Tabs ===
+            function switchResultMode(mode) {
+                activeResultMode = mode;
+                el('viewGeneral').classList.toggle('hidden', mode !== 'general');
+                el('viewKtp').classList.toggle('hidden', mode !== 'ktp');
+                el('viewKk').classList.toggle('hidden', mode !== 'kk');
+
+                const labels = { general: 'Teks Umum', ktp: 'Smart Parse KTP', kk: 'Smart Parse KK' };
+                el('modeIndicator').textContent = labels[mode];
+
+                ['General', 'Ktp', 'Kk'].forEach(m => {
+                    const btn = el(`mode${m}`);
+                    const active = mode === m.toLowerCase();
+                    btn.className = active
+                        ? 'py-1.5 px-2 rounded-lg text-[11px] sm:text-xs font-semibold transition bg-surface text-sage shadow-sm'
+                        : 'py-1.5 px-2 rounded-lg text-[11px] sm:text-xs font-medium transition text-muted hover:text-ink';
+                });
+            }
+            el('modeGeneral').addEventListener('click', () => switchResultMode('general'));
+            el('modeKtp').addEventListener('click', () => switchResultMode('ktp'));
+            el('modeKk').addEventListener('click', () => switchResultMode('kk'));
+
+            // Sinkronkan textarea umum & KK raw
+            el('rawTextArea').addEventListener('input', (e) => { el('kkRawPreview').value = e.target.value; });
+            el('kkRawPreview').addEventListener('input', (e) => { el('rawTextArea').value = e.target.value; });
+
+            // === Kumpulkan Output Sesuai Mode Aktif ===
+            function getActiveTextOutput() {
+                if (activeResultMode === 'ktp') {
+                    return KTP_FIELDS.filter(k => ktpData[k]).map(k => `${k}: ${ktpData[k]}`).join('\n') || el('rawTextArea').value;
+                }
+                if (activeResultMode === 'kk') {
+                    const head = KK_FIELDS.filter(k => kkData[k]).map(k => `${k}: ${kkData[k]}`).join('\n');
+                    const raw = el('kkRawPreview').value.trim();
+                    return head ? `${head}\n\n${raw}` : raw;
+                }
+                return el('rawTextArea').value;
+            }
+
+            // === Salin (Aman untuk iframe) ===
+            function copyText(text) {
+                if (!text || !text.trim()) {
+                    showToast('Belum ada teks untuk disalin.', 'info');
+                    return;
+                }
+                const ta = document.createElement('textarea');
+                ta.value = text;
+                ta.style.position = 'fixed';
+                ta.style.opacity = '0';
+                document.body.appendChild(ta);
+                ta.select();
+                try {
+                    document.execCommand('copy');
+                    showToast('Teks berhasil disalin!', 'success');
+                } catch {
+                    showToast('Gagal menyalin teks.', 'error');
+                }
+                document.body.removeChild(ta);
+            }
+            el('btnCopyText').addEventListener('click', () => copyText(getActiveTextOutput()));
+
+            // === Unduh .TXT, .CSV, .JSON ===
+            function downloadFile(filename, content, mime) {
+                if (!content || !content.trim()) {
+                    showToast('Belum ada data untuk diunduh.', 'info');
+                    return;
+                }
+                const blob = new Blob([content], { type: mime });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = filename;
+                a.click();
+                URL.revokeObjectURL(url);
+                showToast(`Mengunduh ${filename}`, 'success');
+            }
+
+            el('btnDownloadTxt').addEventListener('click', () => {
+                downloadFile(`pindailokal-${activeResultMode}-${Date.now()}.txt`, getActiveTextOutput(), 'text/plain;charset=utf-8');
+            });
+
+            el('btnDownloadCsv').addEventListener('click', () => {
+                let csv = '';
+                if (activeResultMode === 'ktp') {
+                    csv = 'Field,Nilai\n' + KTP_FIELDS.map(k => `"${k}","${(ktpData[k] || '').replace(/"/g, '""')}"`).join('\n');
+                } else if (activeResultMode === 'kk') {
+                    csv = 'Field,Nilai\n' + KK_FIELDS.map(k => `"${k}","${(kkData[k] || '').replace(/"/g, '""')}"`).join('\n');
+                } else {
+                    const txt = el('rawTextArea').value.trim();
+                    csv = txt ? 'Teks\n"' + txt.replace(/"/g, '""') + '"' : '';
+                }
+                downloadFile(`pindailokal-${activeResultMode}-${Date.now()}.csv`, csv, 'text/csv;charset=utf-8');
+            });
+
+            el('btnDownloadJson').addEventListener('click', () => {
+                const payload = {
+                    waktu: new Date().toISOString(),
+                    mode: activeResultMode,
+                    ktp: activeResultMode === 'ktp' ? ktpData : undefined,
+                    kk: activeResultMode === 'kk' ? kkData : undefined,
+                    teksMentah: el('rawTextArea').value
+                };
+                if (!el('rawTextArea').value.trim() && !Object.values(ktpData).some(Boolean) && !Object.values(kkData).some(Boolean)) {
+                    showToast('Belum ada data untuk diunduh.', 'info');
+                    return;
+                }
+                downloadFile(`pindailokal-${activeResultMode}-${Date.now()}.json`, JSON.stringify(payload, null, 2), 'application/json;charset=utf-8');
+            });
+
+            // === Riwayat Pemindaian Lokal (localStorage) ===
+            function getHistory() {
+                try { return JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]'); } catch { return []; }
+            }
+
+            function saveCurrentToHistory() {
+                const text = getActiveTextOutput().trim();
+                if (!text) {
+                    showToast('Belum ada hasil untuk disimpan.', 'info');
+                    return;
+                }
+                const modeLabel = activeResultMode === 'ktp' ? 'KTP' : activeResultMode === 'kk' ? 'KK' : 'Teks Umum';
+                const snippet = activeResultMode === 'ktp' && ktpData['NIK']
+                    ? `NIK: ${ktpData['NIK']} — ${ktpData['Nama'] || ''}`
+                    : activeResultMode === 'kk' && kkData['No. KK']
+                        ? `No. KK: ${kkData['No. KK']} — ${kkData['Nama Kepala Keluarga'] || ''}`
+                        : text.slice(0, 120);
+
+                const list = getHistory();
+                list.unshift({
+                    id: Date.now(),
+                    time: new Date().toLocaleString('id-ID'),
+                    mode: activeResultMode,
+                    modeLabel,
+                    snippet,
+                    rawText: el('rawTextArea').value,
+                    ktpData: { ...ktpData },
+                    kkData: { ...kkData }
+                });
+                localStorage.setItem(HISTORY_KEY, JSON.stringify(list.slice(0, 30)));
+                updateHistoryBadge();
+                showToast('Tersimpan ke Riwayat Lokal.', 'success');
+            }
+            el('btnSaveHistory').addEventListener('click', saveCurrentToHistory);
+
+            function updateHistoryBadge() {
+                const n = getHistory().length;
+                const badge = el('historyBadge');
+                badge.textContent = n;
+                badge.classList.toggle('hidden', n === 0);
+            }
+
+            function renderHistory() {
+                const list = getHistory();
+                const container = el('historyList');
+                if (list.length === 0) {
+                    container.innerHTML = `<div class="text-center text-xs text-muted py-12">Belum ada riwayat pemindaian yang disimpan.</div>`;
+                    return;
+                }
+                container.innerHTML = list.map(item => `
+                    <div class="p-3.5 rounded-xl bg-canvas border border-line flex flex-col gap-2">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-sage-soft text-sage border border-sage/15">${escapeHtml(item.modeLabel)}</span>
+                            <span class="text-[10px] text-muted">${escapeHtml(item.time)}</span>
+                        </div>
+                        <p class="text-xs text-ink leading-relaxed line-clamp-3">${escapeHtml(item.snippet || item.rawText)}</p>
+                        <div class="flex items-center justify-end gap-1.5 pt-1">
+                            <button onclick="window.__loadHistory(${item.id})" class="px-2.5 py-1 rounded-lg bg-surface hover:bg-sage hover:text-white border border-line text-[11px] font-medium transition">Muat</button>
+                            <button onclick="window.__copyHistory(${item.id})" class="px-2.5 py-1 rounded-lg bg-surface hover:bg-sage-soft border border-line text-[11px] font-medium text-ink transition">Salin</button>
+                            <button onclick="window.__deleteHistory(${item.id})" class="px-2.5 py-1 rounded-lg text-[11px] font-medium text-muted hover:text-[#7A3B37] hover:bg-[#F8EFEF] transition">Hapus</button>
+                        </div>
+                    </div>
+                `).join('');
+            }
+
+            window.__loadHistory = (id) => {
+                const item = getHistory().find(x => x.id === id);
+                if (!item) return;
+                el('rawTextArea').value = item.rawText || '';
+                el('kkRawPreview').value = item.rawText || '';
+                ktpData = item.ktpData ? { ...item.ktpData } : parseKtp(item.rawText || '');
+                kkData = item.kkData ? { ...item.kkData } : parseKk(item.rawText || '');
+                renderEditableFields('ktpFormFields', KTP_FIELDS, ktpData, (k, v) => ktpData[k] = v);
+                renderEditableFields('kkFormFields', KK_FIELDS, kkData, (k, v) => kkData[k] = v);
+                switchResultMode(item.mode || 'general');
+                el('historyDrawer').classList.add('hidden');
+                showToast('Riwayat dimuat kembali.', 'info');
+            };
+
+            window.__copyHistory = (id) => {
+                const item = getHistory().find(x => x.id === id);
+                if (!item) return;
+                copyText(item.rawText || item.snippet || '');
+            };
+
+            window.__deleteHistory = (id) => {
+                localStorage.setItem(HISTORY_KEY, JSON.stringify(getHistory().filter(x => x.id !== id)));
+                updateHistoryBadge();
+                renderHistory();
+            };
+
+            el('btnToggleHistory').addEventListener('click', () => { renderHistory(); el('historyDrawer').classList.remove('hidden'); });
+            el('btnCloseHistory').addEventListener('click', () => el('historyDrawer').classList.add('hidden'));
+            el('historyBackdrop').addEventListener('click', () => el('historyDrawer').classList.add('hidden'));
+            el('btnClearAllHistory').addEventListener('click', () => {
+                localStorage.removeItem(HISTORY_KEY);
+                updateHistoryBadge();
+                renderHistory();
+                showToast('Semua riwayat dihapus.', 'info');
+            });
+
+            function escapeHtml(s) {
+                return String(s).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+            }
+
+            // Init
+            updateHistoryBadge();
+        })();
+    </script>
+</body>
+</html>
